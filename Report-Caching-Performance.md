@@ -6,6 +6,8 @@ Quipucord Caching Performance analysis was done with three data set sizes, 10K, 
 _Note:_ 
 These performance numbers were obtained on an M1 Macbook Pro, your mileage may vary.
 
+Deployment Repors:  `GET /api/v1/reports/#/deployments/`
+
 Format: `csv`
 
 | Number of Systems | Query # | Response time |
