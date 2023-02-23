@@ -16,3 +16,18 @@ Format: `csv`
 | 200K | 1st | 19 s  |
 |      | 2nd | 10 s  |
 |      | 3rd | 9.5 s |
+
+Format: `json`
+
+| Number of Systems | Query # | Response time |
+| ----------------- | ------- |    :-----:    |
+| 10K  | 1st | 0.3 s |
+|      | 2nd | 0.3 s |
+|      | 3rd | 0.3 s |
+| 100K | 1st | 2 s   | 
+|      | 2nd | 2 s   |
+|      | 3rd | 2 s   |
+| 200K | 1st | 4.3 s  |
+|      | 2nd | 4.3 s  |
+|      | 3rd | 4.3 s |
+
