@@ -1,4 +1,4 @@
-## Why can't I can't log in?
+## Why can't I log in?
 
 Upon first run, quipucords initializes an `admin` user. If you set the `QPC_SERVER_PASSWORD` environment variable at first run, then the `admin` user's password will be set with its value as long as the value is not in the blocklist (see `deploy/rejected_common_passwords.txt`).
 
