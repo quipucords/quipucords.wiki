@@ -37,7 +37,7 @@ Setting the `QPC_SERVER_PASSWORD` environment variable on subsequent runs after 
 
 ## How do I change the admin user's password?
 
-As an administrator with access to the pods, you may `exec` a command in the quipucords server container to reset the password. Find your running quipucords server pod's name or container ID. For example, my container's ID is `8a62bc63b319`. Run the following command using your container's ID:
+As an administrator with access to the pods, you may `exec` a command in the quipucords server container to reset the password. Find your running quipucords server pod's name or container ID. For example, my container's ID is `8a62bc63b319`. Run the following command using your container's ID and your desired new password value set in the `QPC_SERVER_PASSWORD` environment variable:
 
 ```bash
 podman exec \
