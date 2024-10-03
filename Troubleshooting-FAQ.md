@@ -1,47 +1,48 @@
 ## Why can't I log in?
 
-Upon first run, quipucords initializes an `admin` user. If you set the `QPC_SERVER_PASSWORD` environment variable at first run, then the `admin` user's password will be set with its value as long as the value is not in the blocklist (see `deploy/rejected_common_passwords.txt`).
+Upon first run, quipucords initializes an `admin` user with a password defined by an environment variable as long as the value is not in the blocklist (see `deploy/rejected_common_passwords.txt`).
+
+If you are using the installer, it should have prompted you to set a password for that user upon first run. If you have lost the password, invoke these commands to change/reset the password and restart the containers:
+
+```
+quipucords-installer create-server-password
+systemctl --user restart quipucords-app
+```
+
+If you are running quipucords directly (unsupported, for development purposes only), you need to set the `QUIPUCORDS_SERVER_PASSWORD` environment variable at first run, then the `admin` user's password will be set with its value.
 
 For example, if you first start the server like this:
 
 ```
 podman run -it --rm \
-    -e QPC_SERVER_PASSWORD=mysupersecretpassword \
-    -e QPC_DBMS=sqlite \
+    -e QUIPUCORDS_SERVER_PASSWORD=mysupersecretpassword \
+    -e QUIPUCORDS_DBMS=sqlite \
     -p 9999:443 \
     quay.io/quipucords/quipucords:latest
 ```
 
 Then the `admin` user's password will be set to `mysupersecretpassword`.
 
-If you **did not** set the `QPC_SERVER_PASSWORD` environment variable at first run, then quipucords automatically generated and set a random password for the `admin` user. This password is printed exactly _once_ to the server logs when it is randomly generated, and you should find and use that value.
-
-For example, if you first started the server like this:
-
-```bash
-podman run -it --rm \
-    -e QPC_DBMS=sqlite \
-    -p 9999:443 \
-    quay.io/quipucords/quipucords:latest
-```
-
-Then in the logs you may see a message like this printed only _once_:
+If you **did not** set the `QUIPUCORDS_SERVER_PASSWORD` environment variable at first run, then quipucords automatically generated and set a random password for the `admin` user. This password is printed exactly _once_ to the server logs when it is randomly generated, and you should find and use that value. For example, with no password value set, you may see a message like this:
 
 ```
 Created user admin with random password EMbTrHFNc9
 ```
 
-In this case, the password for the `admin` was set to the value `EMbTrHFNc9`.
-
-Setting the `QPC_SERVER_PASSWORD` environment variable on subsequent runs after the first may not change the password once it has been set. For this reason, we _**strongly recommend**_ you set the `QPC_SERVER_PASSWORD` environment variable when you _first_ start the server.
-
 ## How do I change the admin user's password?
 
-As an administrator with access to the pods, you may `exec` a command in the quipucords server container to reset the password. Find your running quipucords server pod's name or container ID. For example, my container's ID is `8a62bc63b319`. Run the following command using your container's ID and your desired new password value set in the `QPC_SERVER_PASSWORD` environment variable:
+If you are using the installer, invoke these commands to change/reset the password and restart the containers:
+
+```
+quipucords-installer create-server-password
+systemctl --user restart quipucords-app
+```
+
+If you are running quipucords directly (unsupported, for development purposes only), find your running quipucords server pod's name or container ID. For example, my container's ID is `8a62bc63b319`. Run the following command using your container's ID and your desired new password value set in the `QUIPUCORDS_SERVER_PASSWORD` environment variable:
 
 ```bash
 podman exec \
-    -e QPC_SERVER_PASSWORD=anevenbetterpassword \
+    -e QUIPUCORDS_SERVER_PASSWORD=anevenbetterpassword \
     8a62bc63b319 \
     make server-set-superuser
 ```
