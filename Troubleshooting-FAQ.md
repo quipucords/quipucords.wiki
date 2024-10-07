@@ -80,3 +80,12 @@ That command should output a message like this:
 ```
 
 You should now be able to try logging in again.
+
+## How do I reach Quipucords from a different host?
+
+You may need to open a firewall on whatever host is running the containers. If that host is RHEL/Fedora-like, try:
+
+```sh
+sudo firewall-cmd --permanent --add-port=9443/tcp
+sudo firewall-cmd --reload
+```
