@@ -1,10 +1,18 @@
+## Disclaimer
+
+The troubleshooting notes in this document are "best effort" provided by the quipucords developers; they are not guaranteed to be accurate and up-to-date at the time you are reading them. We do not actively test and verify the contents of this page, and all commands should be treated carefully with that warning in mind.
+
+## Upstream vs downstream (i.e. "Discovery")
+
+The commands in these notes are specific to the upstream "quipucords" project. However, these notes should also generally apply to the downstream "discovery" fork. Just substitute `quipucords` with `discovery` in all commands and instructions, and they will probably just work.
+
 ## Why can't I log in?
 
 Upon first run, quipucords initializes an `admin` user with a password defined by an environment variable as long as the value is not in the blocklist (see `deploy/rejected_common_passwords.txt`).
 
 If you are using the installer, it should have prompted you to set a password for that user upon first run. If you have lost the password, invoke these commands to change/reset the password and restart the containers:
 
-```
+```sh
 quipucords-installer create-server-password
 systemctl --user restart quipucords-app
 ```
@@ -13,7 +21,7 @@ If you are running quipucords directly (unsupported, for development purposes on
 
 For example, if you first start the server like this:
 
-```
+```sh
 podman run -it --rm \
     -e QUIPUCORDS_SERVER_PASSWORD=mysupersecretpassword \
     -e QUIPUCORDS_DBMS=sqlite \
@@ -33,7 +41,7 @@ Created user admin with random password EMbTrHFNc9
 
 If you are using the installer, invoke these commands to change/reset the password and restart the containers:
 
-```
+```sh
 quipucords-installer create-server-password
 systemctl --user restart quipucords-app
 ```
@@ -88,4 +96,120 @@ You may need to open a firewall on whatever host is running the containers. If t
 ```sh
 sudo firewall-cmd --permanent --add-port=9443/tcp
 sudo firewall-cmd --reload
+```
+
+## Why isn't quipucords starting?
+
+We expect (and have verified through many forms of automated testing) that quipucords will start successfully after following the prescribed installation steps using `quipucords-installer` on a pristine/new RHEL9 system with network access to Red Hat's podman registry. If quipucords is not starting for you, first verify that you followed the installation steps correctly and that you are running them on a pristine/new RHEL9 system with appropriate network access (or you have manually pulled and loaded the necessary container images).
+
+This section contains suggested commands to run while troubleshooting a failing quipucords server. These are not intended to be run in their entirely in the order posted.
+
+Try turning it off and on again:
+
+```sh
+podman login registry.redhat.io  # always run immediately before the "start" or "restart" command
+systemctl --user restart quipucords-app
+```
+
+Run the typical installer command and verify that it completed successfully. *Do not* run the installer itself as `root` or with `sudo`.
+
+```sh
+quipucords-installer uninstall
+quipucords-installer install
+```
+
+Verify that the installer placed files and directories in the correct locations and have appropriate permissions/modes:
+
+```sh
+quipucords-installer check
+```
+
+Alternatively, check each path manually:
+
+```sh
+ls -l ~/.config/containers/systemd/ ~/.config/quipucords/env/ ~/.local/share/quipucords/ | awk '{print $1, $3, $4, $9}'
+```
+
+```
+/home/brasmith/.config/containers/systemd/:
+total
+-rw-r--r--. brasmith brasmith quipucords-app.container
+-rw-r--r--. brasmith brasmith quipucords-celery-worker.container
+-rw-r--r--. brasmith brasmith quipucords-db.container
+-rw-r--r--. brasmith brasmith quipucords.network
+-rw-r--r--. brasmith brasmith quipucords-redis.container
+-rw-r--r--. brasmith brasmith quipucords-server.container
+
+/home/brasmith/.config/quipucords/env/:
+total
+-rw-r--r--. brasmith brasmith env-ansible.env
+-rw-r--r--. brasmith brasmith env-app.env
+-rw-r--r--. brasmith brasmith env-celery-worker.env
+-rw-r--r--. brasmith brasmith env-db.env
+-rw-r--r--. brasmith brasmith env-redis.env
+-rw-r--r--. brasmith brasmith env-server.env
+
+/home/brasmith/.local/share/quipucords/:
+total
+drwxr-xr-x. brasmith brasmith certs
+drwxr-xr-x. brasmith brasmith data
+drwxr-xr-x. brasmith brasmith db
+drwxr-xr-x. brasmith brasmith log
+drwxr-xr-x. brasmith brasmith sshkeys
+```
+
+Reload `systemd`, and verify that it is aware of the units:
+
+```sh
+systemctl --user daemon-reload
+systemctl --no-pager --user --plain | grep '^quipucords'
+```
+
+```
+quipucords-app.service             loaded active running   Quipucords App
+quipucords-celery-worker.service   loaded active running   Quipucords Celery Worker
+quipucords-db.service              loaded active running   PostgreSQL Database for Quipucords
+quipucords-network.service         loaded active exited    quipucords-network.service
+quipucords-redis.service           loaded active running   Redis for Quipucords
+quipucords-server.service          loaded active running   Quipucords Server
+```
+
+Log in to `registry.redhat.io` for `podman`, and restart the service. The service may pull container images at startup, and that may fail if `podman` cannot reach the container registry.
+
+```sh
+systemctl --user daemon-reload
+podman login registry.redhat.io  # always run immediately before the "start" or "restart" command
+systemctl --user restart quipucords-app
+```
+
+Check the logs for any service that failed to start:
+
+```sh
+# quipucords-server is just an example; you may need to check others
+systemctl --no-pager --user status quipucords-server
+journalctl -t quipucords-server
+```
+
+List any related containers:
+
+```sh
+podman ps -a | grep quipucords
+```
+
+Check podman's logs for any problematic containers:
+
+```sh
+podman logs quipucords-server
+```
+
+Try manually running a failed unit's command manually without `-d` to try to find where it may be failing. For example:
+
+```sh
+systemctl --no-pager --user status quipucords-server | grep 'Process: [0-9]* ExecStart=' | cut -d '=' -f 2- | cut -d '(' -f 1 | sed 's/\s-d\s/ /'
+```
+
+If there was a problem starting `quipucords-server`, that command would return the following output on my local system which I could run manually to observe the failure directly:
+
+```
+/usr/bin/podman run --name=quipucords-server --cidfile=/run/user/1000/quipucords-server.cid --replace --rm --cgroups=split --network=systemd-quipucords --sdnotify=conmon --pids-limit 0 -v /home/brasmith/.local/share/quipucords/data:/var/data:z -v /home/brasmith/.local/share/quipucords/log:/var/log:z -v /home/brasmith/.local/share/quipucords/sshkeys:/sshkeys:z --expose=8000 --env-file /home/brasmith/.config/quipucords/env/env-db.env --env-file /home/brasmith/.config/quipucords/env/env-redis.env --env-file /home/brasmith/.config/quipucords/env/env-ansible.env --env-file /home/brasmith/.config/quipucords/env/env-server.env --secret quipucords-server-password,type=env,target=QUIPUCORDS_SERVER_PASSWORD --secret quipucords-django-secret-key,type=env,target=DJANGO_SECRET_KEY quay.io/quipucords/quipucords:latest
 ```
