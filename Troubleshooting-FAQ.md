@@ -196,6 +196,14 @@ List any related containers:
 podman ps -a | grep quipucords
 ```
 
+```
+9ca526ad043e  registry.redhat.io/rhel9/redis-6:latest        run-redis             2 hours ago   Up 2 hours                          quipucords-redis
+c61096e7142e  registry.redhat.io/rhel9/postgresql-15:latest  run-postgresql        2 hours ago   Up 2 hours                          quipucords-db
+02e8304ac6c5  quay.io/quipucords/quipucords:latest           /bin/bash /deploy...  2 hours ago   Up 2 hours                          quipucords-server
+82d6311c2537  quay.io/quipucords/quipucords:latest           /bin/sh -c /deplo...  2 hours ago   Up 2 hours                          quipucords-celery-worker
+215e563ea979  quay.io/quipucords/quipucords-ui:latest        /bin/bash /opt/ap...  2 hours ago   Up 2 hours  0.0.0.0:9443->9443/tcp  quipucords-app
+```
+
 Check podman's logs for any problematic containers:
 
 ```sh
