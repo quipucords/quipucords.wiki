@@ -207,12 +207,14 @@ c61096e7142e  registry.redhat.io/rhel9/postgresql-15:latest  run-postgresql     
 Check podman's logs for any problematic containers:
 
 ```sh
+# quipucords-server is just an example; you may need to check others
 podman logs quipucords-server
 ```
 
 Try manually running a failed unit's command manually without `-d` to try to find where it may be failing. For example:
 
 ```sh
+# quipucords-server is just an example; you may need to check others
 systemctl --no-pager --user status quipucords-server | grep 'Process: [0-9]* ExecStart=' | cut -d '=' -f 2- | cut -d '(' -f 1 | sed 's/\s-d\s/ /'
 ```
 
