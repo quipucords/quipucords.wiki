@@ -100,6 +100,16 @@ sudo firewall-cmd --permanent --add-port=9443/tcp
 sudo firewall-cmd --reload
 ```
 
+## Network scan fails to scan the host that's running quipucords. Help?
+
+If you want to scan specifically _the host that is running quipucords_, you may need to add `host.containers.internal` to your source address list. This is a special value in most Podman/Docker containers that maps to the host running the container.
+
+If you want to use the host's _actual IP address_, like `192.168.x.x`, you may run into some common but unfortunate network isolation issues that come with running containers, especially when they are rootless containers like ours. You would need to update the RHEL host's firewall to allow incoming traffic from the container's network interface to the RHEL host's SSH port.
+
+Also, note that `127.0.0.1` and `localhost` are relative addresses, and when given to quipucords, they are instructions to scan _inside the worker container itself_ and not the host that is running the containers. Of course, this too will fail because the containers are not running `sshd`.
+
+I (Brad) tried tinkering a bit to identify exactly what those firewall changes would be to support the "real" IP address, and, to be honest, I think it's a bad idea. I would instead strongly recommend the first solution: add `host.containers.internal` to the scan address list if you _really_ want to include the VM/host that's running quipucords. I verified that works with the containers installed in a RHEL 10 VM to scan that host RHEL 10 VM as a regular system.
+
 ## Why isn't quipucords starting?
 
 We expect (and have verified through many forms of automated testing) that quipucords will start successfully after following the prescribed installation steps using `quipucordsctl` on a pristine/new RHEL10 system with network access to Red Hat's podman registry. If quipucords is not starting for you, first verify that you followed the installation steps correctly and that you are running them on a pristine/new RHEL10 system with appropriate network access (or you have manually pulled and loaded the necessary container images).
