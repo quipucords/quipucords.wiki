@@ -10,10 +10,11 @@ The commands in these notes are specific to the upstream "quipucords" project. H
 
 Upon first run, quipucords initializes an `admin` user with a password defined by an environment variable as long as the value is not in the blocklist (see `deploy/rejected_common_passwords.txt`).
 
-If you are using the installer, it should have prompted you to set a password for that user upon first run. If you have lost the password, invoke these commands to change/reset the password and restart the containers:
+If you are using `quipucordsctl`, it should have prompted you to set a custom username and password upon first install. If you have lost either the username or password, invoke these commands to reset them and restart the containers:
 
 ```sh
-quipucords-installer create-server-password
+quipucordsctl reset_admin_username
+quipucordsctl reset_admin_password
 systemctl --user restart quipucords-app
 ```
 
@@ -39,10 +40,11 @@ Created user admin with random password EMbTrHFNc9
 
 ## How do I change the admin user's password?
 
-If you are using the installer, invoke these commands to change/reset the password and restart the containers:
+If you are using `quipucordsctl`, invoke these commands to reset the username and password and restart the containers:
 
 ```sh
-quipucords-installer create-server-password
+quipucordsctl reset_admin_username
+quipucordsctl reset_admin_password
 systemctl --user restart quipucords-app
 ```
 
@@ -100,28 +102,32 @@ sudo firewall-cmd --reload
 
 ## Why isn't quipucords starting?
 
-We expect (and have verified through many forms of automated testing) that quipucords will start successfully after following the prescribed installation steps using `quipucords-installer` on a pristine/new RHEL9 system with network access to Red Hat's podman registry. If quipucords is not starting for you, first verify that you followed the installation steps correctly and that you are running them on a pristine/new RHEL9 system with appropriate network access (or you have manually pulled and loaded the necessary container images).
+We expect (and have verified through many forms of automated testing) that quipucords will start successfully after following the prescribed installation steps using `quipucordsctl` on a pristine/new RHEL10 system with network access to Red Hat's podman registry. If quipucords is not starting for you, first verify that you followed the installation steps correctly and that you are running them on a pristine/new RHEL10 system with appropriate network access (or you have manually pulled and loaded the necessary container images).
 
 This section contains suggested commands to run while troubleshooting a failing quipucords server. These are not intended to be run in their entirely in the order posted.
 
 Try turning it off and on again:
 
 ```sh
-podman login registry.redhat.io  # always run immediately before the "start" or "restart" command
-systemctl --user restart quipucords-app
+# It should be safe to rerun `install` at any time; it will preserve username/password you entered previously.
+systemctl --user stop quipucords-app
+quipucordsctl install
+systemctl --user start quipucords-app
 ```
 
-Run the typical installer command and verify that it completed successfully. *Do not* run the installer itself as `root` or with `sudo`.
+If that dose not help, try reinstalling, but be warned that `uninstall` will destroy your data:
 
 ```sh
-quipucords-installer uninstall
-quipucords-installer install
+systemctl --user stop quipucords-app
+quipucordsctl uninstall
+quipucordsctl install
+systemctl --user start quipucords-app
 ```
 
-Verify that the installer placed files and directories in the correct locations and have appropriate permissions/modes:
+Verify that quipucordsctl placed files and directories in the correct locations and have appropriate permissions/modes:
 
 ```sh
-quipucords-installer check
+quipucordsctl check
 ```
 
 Alternatively, check each path manually:
@@ -174,11 +180,11 @@ quipucords-redis.service           loaded active running   Redis for Quipucords
 quipucords-server.service          loaded active running   Quipucords Server
 ```
 
-Log in to `registry.redhat.io` for `podman`, and restart the service. The service may pull container images at startup, and that may fail if `podman` cannot reach the container registry.
+Run `podman login registry.redhat.io`, and restart the services. quipucordsctl should have pulled images during the original `install` command, but the services may also pull container images at startup if they are missing, and that may fail if `podman` cannot reach the container registry.
 
 ```sh
 systemctl --user daemon-reload
-podman login registry.redhat.io  # always run immediately before the "start" or "restart" command
+podman login registry.redhat.io
 systemctl --user restart quipucords-app
 ```
 
